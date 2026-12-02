@@ -30,6 +30,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.abs
@@ -46,9 +49,9 @@ fun PureZoomBar(
     onHapticTick: () -> Unit
 ) {
     // --- КОНФИГУРАЦИЯ ПРЕСЕТОВ И МАГНИТОВ ---
-    val presets = remember { listOf(0.6f to "0.6", 1.0f to "1", 3.0f to "3") }
-    val magnets = remember { listOf(0.6f, 1.0f, 2.0f, 3.0f, 5.0f, 10.0f) }
-    val minZoom = 0.6f
+    val presets = remember { listOf(0.66f to "0.6", 1.0f to "1", 3.0f to "3") }
+    val magnets = remember { listOf(0.66f, 1.0f, 2.0f, 3.0f, 5.0f, 10.0f) }
+    val minZoom = 0.66f
     val maxZoom = 10.0f
     val minLn = remember { ln(minZoom) }
     val maxLn = remember { ln(maxZoom) }
@@ -63,13 +66,12 @@ fun PureZoomBar(
     var targetPresetZoom by remember { mutableStateOf<Float?>(null) }
     LaunchedEffect(targetPresetZoom) {
         val target = targetPresetZoom ?: return@LaunchedEffect
-        val start = latestZoom
-        val steps = 12
-        for (i in 1..steps) {
-            val t = i.toFloat() / steps
-            val eased = 1f - (1f - t) * (1f - t)
-            onZoomChange(start + (target - start) * eased, true, false)
-            delay(16)
+        val anim = Animatable(latestZoom)
+        anim.animateTo(
+            targetValue = target,
+            animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+        ) {
+            onZoomChange(value, true, false)
         }
         onZoomChange(target, false, true)
         targetPresetZoom = null

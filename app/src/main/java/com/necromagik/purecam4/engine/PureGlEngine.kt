@@ -150,6 +150,7 @@ class PureGlEngine(
 
     private fun renderFrame() {
         if (!hasSurface || !isRunning || eglSurface == EGL14.EGL_NO_SURFACE || viewWidth <= 0 || viewHeight <= 0) return
+
         val st = cameraSurfaceTexture ?: return
         if (hasNewFrame.compareAndSet(true, false)) {
             try {
@@ -167,7 +168,6 @@ class PureGlEngine(
 
         GLES30.glUseProgram(programId)
 
-        // Center-crop под соотношение сторон SurfaceView + GPU-зум
         val bufferRatio = bufferHeight.toFloat() / bufferWidth.toFloat()
         val viewRatio = viewWidth.toFloat() / viewHeight.toFloat()
         var scaleX = 1f
@@ -196,7 +196,10 @@ class PureGlEngine(
 
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
 
-        EGL14.eglSwapBuffers(eglDisplay, eglSurface)
+        // Единственный корректный вызов eglSwapBuffers в конце кадра
+        if (!EGL14.eglSwapBuffers(eglDisplay, eglSurface)) {
+            hasSurface = false
+        }
     }
 
     private fun initEglCore() {
